@@ -50,7 +50,7 @@ func TestIntegrity(t *testing.T) {
 // htmz:"0.1.0".
 var (
 	versionRE = regexp.MustCompile(`version:"([^"]+)"`)
-	htmzRE    = regexp.MustCompile(`htmz:"([^"]+)"`)
+	htmzRE    = regexp.MustCompile(`\bhtmz:"([^"]+)"`)
 )
 
 func TestVersion(t *testing.T) {
@@ -64,6 +64,9 @@ func TestVersion(t *testing.T) {
 	}
 	if base != string(m[1]) {
 		t.Errorf("Version's base = %q, but the script declares htmx %q", base, m[1])
+	}
+	if !regexp.MustCompile(`^htmz\.\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$`).MatchString(meta) {
+		t.Errorf("Version's metadata = %q, want htmz.X.Y.Z", meta)
 	}
 	h := htmzRE.FindSubmatch(script(t))
 	if h == nil {

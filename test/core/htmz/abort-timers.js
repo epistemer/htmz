@@ -119,6 +119,55 @@ describe('htmz: htmx:abort and trigger timers', function() {
     }, 60)
   })
 
+  it('a cancelled delay fires no htmx:trigger (H5)', function(done) {
+    var div = make("<div hx-trigger='click delay:20ms' hx-get='/test'></div>")
+    var triggered = false
+    div.addEventListener('htmx:trigger', function() { triggered = true })
+    div.click()
+    htmx.trigger(div, 'htmx:abort')
+    setTimeout(function() {
+      triggered.should.equal(false)
+      done()
+    }, 60)
+  })
+
+  it('a prevented htmx:abort still cancels the delay (H6)', function(done) {
+    var server = this.server
+    var div = make("<div hx-trigger='click delay:20ms' hx-get='/test'></div>")
+    div.addEventListener('htmx:abort', function(evt) { evt.preventDefault() })
+    div.click()
+    htmx.trigger(div, 'htmx:abort')
+    setTimeout(function() {
+      server.requests.length.should.equal(0)
+      done()
+    }, 60)
+  })
+
+  it('an abort leaves polling on (H7)', function(done) {
+    var server = this.server
+    server.respondWith('GET', '/test', 'polled')
+    var div = make("<div hx-trigger='every 20ms' hx-get='/test'></div>")
+    htmx.trigger(div, 'htmx:abort')
+    setTimeout(function() {
+      var sent = server.requests.length
+      div.remove()
+      sent.should.be.above(0)
+      done()
+    }, 70)
+  })
+
+  it('the internal abort of hx-sync replace leaves a throttle window', function() {
+    this.server.respondWith('GET', '/test', 'sent')
+    var form = make('<form hx-trigger="click throttle:1000ms" hx-get="/test" hx-sync="this:replace" hx-target="#out2">' +
+      '<button id="b2" type="button" hx-get="/test" hx-target="#out2">go</button><div id="out2"></div></form>')
+    htmx.trigger(form, 'click')
+    this.server.requests.length.should.equal(1)
+    byId('b2').click() // replace: an internal abort on the form
+    var count = this.server.requests.length
+    htmx.trigger(form, 'click') // still inside the form's window
+    this.server.requests.length.should.equal(count)
+  })
+
   it('an htmx:abort without detail aborts its target instead of throwing', function(done) {
     var server = this.server
     server.respondWith('GET', '/test', 'sent')

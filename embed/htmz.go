@@ -28,4 +28,4 @@ const Version = "2.0.11+htmz.0.1.0"
 
 // Integrity is the script's Subresource Integrity hash, for the integrity
 // attribute of its <script> tag.
-const Integrity = "sha384-xfNYv+jrEetIF7TUJbCcez0yq3eLogRmJ5jlxim2ltjlz4wYrJHfVEkzbm9ITwlx"
+const Integrity = "sha384-62QxBL53OvRi6gh2u2dHeHZajiQVXZtAf1o1fWcSPEFd02zwZjIeLT6S6FjNGAhn"

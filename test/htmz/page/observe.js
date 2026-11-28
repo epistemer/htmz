@@ -94,14 +94,43 @@ describe('htmz: observe', function() {
 
   it('skips nodes outside the body', function(done) {
     var server = this.server
-    var div = document.createElement('div')
-    div.setAttribute('hx-get', '/test')
-    div.setAttribute('hx-trigger', 'load')
-    document.head.appendChild(div)
+    var button = document.createElement('button')
+    button.setAttribute('hx-get', '/test')
+    var processed = false
+    button.addEventListener('htmx:afterProcessNode', function() { processed = true })
+    document.head.appendChild(button)
     later(function() {
-      div.remove()
+      button.click()
+      button.remove()
+      processed.should.equal(false)
       server.requests.length.should.equal(0)
       done()
+    })
+  })
+
+  it('skips a node removed before the observer runs', function(done) {
+    var button = document.createElement('button')
+    button.setAttribute('hx-get', '/test')
+    var processed = false
+    button.addEventListener('htmx:afterProcessNode', function() { processed = true })
+    getWorkArea().appendChild(button)
+    button.remove()
+    later(function() {
+      processed.should.equal(false)
+      done()
+    })
+  })
+
+  it('does not watch attribute changes (H11)', function(done) {
+    var server = this.server
+    var button = make('<button>go</button>')
+    later(function() {
+      button.setAttribute('hx-get', '/test')
+      later(function() {
+        button.click()
+        server.requests.length.should.equal(0)
+        done()
+      })
     })
   })
 })

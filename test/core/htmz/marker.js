@@ -9,4 +9,20 @@ describe('htmz: version marker', function() {
     htmx.config.observe.should.equal(false)
     htmx.config.boostDocumentAttributes.should.deep.equal([])
   })
+
+  it('with observe off, leaves an element another script appends inert, as htmx 2 does', function(done) {
+    var server = makeServer()
+    server.respondWith('GET', '/test', 'clicked')
+    var button = document.createElement('button')
+    button.setAttribute('hx-get', '/test')
+    getWorkArea().appendChild(button)
+    setTimeout(function() {
+      button.click()
+      server.respond()
+      server.requests.length.should.equal(0)
+      server.restore()
+      clearWorkArea()
+      done()
+    }, 0)
+  })
 })

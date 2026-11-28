@@ -221,7 +221,10 @@ attributes.
   listed name to its value at save time, or `null` when the attribute was
   absent (H18).
 - A cache hit applies them during its swap, before `htmx:afterSwap`, as
-  for a response (step 3), and so also before `htmx:historyRestore`. It
+  for a response (step 3). History swaps run at once (`swapDelay: 0`), so
+  that is also before `htmx:historyRestore`, except under view transitions
+  (`globalViewTransitions`), which defer the swap past
+  `htmx:historyRestore` for the content too, as in htmx 2. It
   sets or removes each name as in step 2.
 - Stored values are filtered again when they are applied: only names in
   the current `boostDocumentAttributes`, after the same checks as steps 4

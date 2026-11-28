@@ -135,20 +135,74 @@ describe('htmz: hx-expect attribute', function() {
     fired.should.equal(false)
   })
 
-  it('leaves polling on when a 286 does not match', function(done) {
-    var server = this.server
-    server.respondWith('GET', '/test', [286, {}, 'nope'])
-    var div = make('<div hx-get="/test" hx-trigger="every 20ms" hx-expect=".ok"></div>')
+  function pollTwice(server, html, done, check) {
+    var div = make(html)
     setTimeout(function() {
-      server.respond()
+      server.respond() // the 286
+      var before = server.requests.length
       setTimeout(function() {
         server.respond()
-        var sent = server.requests.length
+        var after = server.requests.length
         div.remove() // stops the polling
-        sent.should.be.above(1)
+        check(before, after)
         done()
-      }, 60)
+      }, 80)
     }, 30)
+  }
+
+  it('leaves polling on when a 286 does not match', function(done) {
+    this.server.respondWith('GET', '/test', [286, {}, 'nope'])
+    pollTwice(this.server, '<div hx-get="/test" hx-trigger="every 20ms" hx-expect=".ok"></div>', done, function(before, after) {
+      after.should.be.above(before)
+    })
+  })
+
+  it('stops polling when a 286 matches, as in htmx 2', function(done) {
+    this.server.respondWith('GET', '/test', [286, {}, '<p class="ok">done</p>'])
+    pollTwice(this.server, '<div hx-get="/test" hx-trigger="every 20ms" hx-expect=".ok"></div>', done, function(before, after) {
+      after.should.equal(before)
+    })
+  })
+
+  it('reports the request as failed in htmx:unexpectedResponse and htmx:afterOnLoad', function() {
+    this.server.respondWith('GET', '/test', 'nothing')
+    var div = make('<div hx-get="/test" hx-expect=".ok"></div>')
+    var seen = {}
+    div.addEventListener('htmx:unexpectedResponse', function(evt) { seen.unexpected = evt.detail.failed })
+    div.addEventListener('htmx:afterOnLoad', function(evt) { seen.afterOnLoad = evt.detail.successful })
+    div.click()
+    this.server.respond()
+    seen.unexpected.should.equal(true)
+    seen.afterOnLoad.should.equal(false)
+  })
+
+  it('applies to htmx.ajax through its source element', function() {
+    this.server.respondWith('GET', '/test', 'nothing')
+    var div = make('<div hx-expect=".ok">initial</div>')
+    var fired = false
+    div.addEventListener('htmx:unexpectedResponse', function() { fired = true })
+    htmx.ajax('GET', '/test', { source: div, target: div })
+    this.server.respond()
+    fired.should.equal(true)
+    div.innerHTML.should.equal('initial')
+  })
+
+  it('does not match a full document\'s <head> (H23)', function() {
+    this.server.respondWith('GET', '/test', '<html><head><meta class="ok"></head><body><p>page</p></body></html>')
+    var div = make('<div hx-get="/test" hx-expect=".ok">initial</div>')
+    div.click()
+    this.server.respond()
+    div.innerHTML.should.equal('initial')
+  })
+
+  it('counts an out-of-band element as a match', function() {
+    this.server.respondWith('GET', '/test', '<p>main</p><div id="oob2" class="ok" hx-swap-oob="true">oob</div>')
+    make('<div id="oob2">kept</div>')
+    var div = make('<div hx-get="/test" hx-expect=".ok">initial</div>')
+    div.click()
+    this.server.respond()
+    div.innerHTML.should.equal('<p>main</p>')
+    byId('oob2').innerHTML.should.equal('oob')
   })
 
   it('fires both events, unexpected first, for an error status that swaps (H21)', function() {

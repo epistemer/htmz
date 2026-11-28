@@ -625,7 +625,7 @@ var htmx = (function() {
   function documentAttributeNames() {
     const names = htmx.config.boostDocumentAttributes
     const result = []
-    if (!Array.isArray(names)) {
+    if (!Array.isArray(names) || names.length === 0) {
       return result
     }
     const probe = getDocument().createElement('div')
@@ -657,7 +657,7 @@ var htmx = (function() {
       return undefined
     }
     /** @type {Object<string, string|null>} */
-    const attributes = {}
+    const attributes = Object.create(null)
     forEach(names, function(name) {
       attributes[name] = elt.getAttribute(name)
     })
@@ -705,7 +705,10 @@ var htmx = (function() {
       takeChildrenFor(fragment, doc.body)
       fragment.title = doc.title
       // htmz: boostDocumentAttributes (docs/interface.md §4)
-      fragment.documentAttributes = readDocumentAttributes(doc.documentElement)
+      const documentAttributes = readDocumentAttributes(doc.documentElement)
+      if (documentAttributes) {
+        fragment.documentAttributes = documentAttributes
+      }
     } else if (startTag === 'body') {
       // parse body w/o wrapping in template
       fragment = /** @type DocumentFragmentWithTitle */ (new DocumentFragment())
@@ -2048,7 +2051,7 @@ var htmx = (function() {
 
         settleInfo.title = swapOptions.title || fragment.title
         // htmz: boostDocumentAttributes (docs/interface.md §4)
-        const documentAttributes = swapOptions.documentAttributes || fragment.documentAttributes
+        const documentAttributes = 'documentAttributes' in swapOptions ? swapOptions.documentAttributes : fragment.documentAttributes
         if (swapOptions.historyRequest) {
           // @ts-ignore fragment can be a parentNode Element
           fragment = fragment.querySelector('[hx-history-elt],[data-hx-history-elt]') || fragment
@@ -3503,8 +3506,8 @@ var htmx = (function() {
         swap(details.historyElt, cached.content, swapSpec, {
           contextElement: details.historyElt,
           title: cached.title,
-          // htmz: docs/interface.md §4
-          applyDocumentAttributes: true,
+          // htmz: docs/interface.md §4; an item saved without the field changes nothing
+          applyDocumentAttributes: !!cached.documentAttributes,
           documentAttributes: cached.documentAttributes
         })
         setCurrentPathForHistory(details.path)
@@ -4419,19 +4422,18 @@ var htmx = (function() {
    * @param {boolean} [confirmed]
    * @return {Promise<void>}
    */
-  // htmz: aborts htmx raises itself keep htmx 2's behaviour and clear no timer (docs/interface.md §2)
-  let raisingInternalAbort = false
+  // htmz: aborts htmx raises itself keep htmx 2's behaviour and clear no timer (docs/interface.md §2).
+  // They are told apart by their detail object, so nested and re-entrant aborts stay distinct.
+  /** @type {WeakSet<Object>} */
+  const internalAbortDetails = new WeakSet()
 
   /**
    * @param {Element} elt
    */
   function raiseInternalAbort(elt) {
-    raisingInternalAbort = true
-    try {
-      triggerEvent(elt, 'htmx:abort')
-    } finally {
-      raisingInternalAbort = false
-    }
+    const detail = {}
+    internalAbortDetails.add(detail)
+    triggerEvent(elt, 'htmx:abort', detail)
   }
 
   function issueAjaxRequest(verb, path, elt, event, etc, confirmed) {
@@ -4993,6 +4995,9 @@ var htmx = (function() {
     } catch (e) {
       detail.error = e.message
     }
+    // the request completes as a failed one, and the event already says so
+    responseInfo.failed = true
+    responseInfo.successful = false
     triggerErrorEvent(elt, 'htmx:unexpectedResponse', mergeObjects(mergeObjects({}, responseInfo), detail))
     return false
   }
@@ -5092,8 +5097,6 @@ var htmx = (function() {
     // htmz: hx-expect, before anything of the swap (docs/interface.md §5)
     if (beforeSwapDetails.shouldSwap && !responseMatchesExpect(elt, serverResponse, responseInfo)) {
       beforeSwapDetails.shouldSwap = false
-      responseInfo.failed = true
-      responseInfo.successful = false
     }
 
     if (beforeSwapDetails.shouldSwap) {
@@ -5337,11 +5340,9 @@ var htmx = (function() {
       const detail = (/** @type {CustomEvent} */(evt)).detail
       const target = (detail && detail.elt) || evt.target
       const internalData = getInternalData(target)
-      if (internalData && internalData.xhr) {
-        internalData.xhr.abort()
-      }
-      // htmz: an abort htmx didn't raise also cancels a pending delay: and ends a throttle: window (docs/interface.md §2)
-      if (internalData && !raisingInternalAbort) {
+      // htmz: an abort htmx didn't raise also cancels a pending delay: and ends a throttle: window,
+      // before the XHR abort, whose listeners may trigger the element again (docs/interface.md §2)
+      if (internalData && !(detail && internalAbortDetails.has(detail))) {
         if (internalData.delayed) {
           clearTimeout(internalData.delayed)
           internalData.delayed = null
@@ -5351,14 +5352,21 @@ var htmx = (function() {
           internalData.throttle = null
         }
       }
+      if (internalData && internalData.xhr) {
+        internalData.xhr.abort()
+      }
     })
     // htmz: observe (docs/interface.md §3)
     if (htmx.config.observe && typeof MutationObserver !== 'undefined') {
       new MutationObserver(function(records) {
+        const body = getDocument().body
+        if (!body) {
+          return
+        }
         forEach(records, function(record) {
           forEach(record.addedNodes, function(node) {
-            if (node instanceof Element && node.isConnected && getDocument().body.contains(node)) {
-              processNode(node)
+            if (node.nodeType === Node.ELEMENT_NODE && node.isConnected && body.contains(node)) {
+              processNode(/** @type {Element} */ (node))
             }
           })
         })
