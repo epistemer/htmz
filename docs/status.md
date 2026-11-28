@@ -3,6 +3,47 @@
 Newest entry first. Each working session adds one: what landed, decisions
 taken for epistemer, what's next, and what's waiting on epistemer.
 
+## 2026-11-28 — Z2: the additions, and `embed/v0.1.0`
+
+PR #2 builds §2–§6 of the locked contract, each in a `// htmz:` hunk:
+- the aborts;
+- the config metas;
+- `observe`;
+- `boostDocumentAttributes`;
+- `hx-expect`;
+- the `htmx.htmz = "0.1.0"` marker (H22).
+
+The embed module's `Version` is `2.0.11+htmz.0.1.0`. `embed/v0.1.0` is
+tagged on its merge.
+
+**Tests:**
+- upstream's 868 are unchanged;
+- 56 htmz tests in `test/core/htmz/`, run by upstream's runner;
+- 14 on htmz's own page, `test/htmz/`, which has several metas and
+  `observe` on and gets a CI job of its own;
+- the Go tests check that `Version` agrees with `htmx.htmz`.
+
+**Reviewed:** Gemini 4 Neon (High), review 0002 (Argon was cooling down).
+Of its 14 findings:
+- 11 are fixed;
+- 1 was wrong: `HX-Location` does push in 2.0.11, and a test shows it;
+- 1 is clarified in the contract (view transitions defer history swaps);
+- 1 is partly taken (the tests it asked for).
+
+**Decided for you:**
+- **Amendment A1** (§3 step 4, and §9). The observer leaves nodes htmx's
+  own swap inserted to htmx until they settle, and processes the rest.
+  Without it, htmx's default 20 ms settle delay made a swapped
+  `hx-trigger="load"` initialise and fire twice. It flips H9 to its
+  alternative, which keeps the contract's "a no-op" promise. Overturn it
+  if you disagree.
+- **`processNode` takes an optional filter** that the observer uses.
+  `htmx.process` ignores a second argument that isn't a function, so
+  `nodes.forEach(htmx.process)` still works.
+
+**Next.** ui's A11 and W0.2 can build on `embed/v0.1.0`. Upstream merges
+follow htmx's 2.x tags.
+
 ## 2026-11-28 — Z1: the interface is locked
 
 PR #1 (Z0) merged with all three checks green. epistemer then locked

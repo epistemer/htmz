@@ -78,6 +78,48 @@ describe('htmz: observe', function() {
     })
   })
 
+  it('initialises what htmx swaps once, with a real settle delay', function(done) {
+    var server = this.server
+    server.respondWith('GET', '/swap', '<div id="lazy" hx-get="/load" hx-trigger="load">lazy</div>')
+    server.respondWith('GET', '/load', 'loaded')
+    var div = make('<div hx-get="/swap" hx-swap="innerHTML settle:20ms"></div>')
+    var inits = 0
+    div.addEventListener('htmx:afterProcessNode', function(evt) {
+      if (evt.target.id === 'lazy') inits++
+    })
+    div.click()
+    server.respond()
+    setTimeout(function() {
+      inits.should.equal(1)
+      server.requests.filter(function(r) { return r.url === '/load' }).length.should.equal(1)
+      done()
+    }, 80)
+  })
+
+  it('initialises what htmx swaps once when the container was observed in the same task', function(done) {
+    var server = this.server
+    server.respondWith('GET', '/swap', '<div><div id="lazy2" hx-get="/load2" hx-trigger="load">lazy</div></div>')
+    server.respondWith('GET', '/load2', 'loaded')
+    var div = make('<div hx-get="/swap" hx-swap="innerHTML settle:20ms"></div>')
+    var inits = 0
+    div.addEventListener('htmx:afterProcessNode', function(evt) {
+      if (evt.target.id === 'lazy2') inits++
+    })
+    later(function() {
+      // a script inserts a container and htmx swaps into it in one task
+      var box = document.createElement('section')
+      getWorkArea().appendChild(box)
+      box.appendChild(div)
+      div.click()
+      server.respond()
+      setTimeout(function() {
+        inits.should.equal(1)
+        server.requests.filter(function(r) { return r.url === '/load2' }).length.should.equal(1)
+        done()
+      }, 80)
+    })
+  })
+
   it('honours hx-disable', function(done) {
     var server = this.server
     server.respondWith('GET', '/test', 'clicked')

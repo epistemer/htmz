@@ -1,7 +1,8 @@
 # Roadmap
 
 htmz is a fork of htmx 2.0.11 that adds what ui needs without changing what
-htmx 2 does ([brief.md](brief.md)). Z0 sets the repository up, Z1 locks the
+htmx 2 does ([brief.md](brief.md)). `embed/v0.1.0` shipped on 2026-11-28
+(Z0–Z2). Z0 sets the repository up, Z1 locks the
 additions' contract, and Z2 builds them and releases the embed module that
 ui's `theme` requires.
 
@@ -65,7 +66,7 @@ behaviour) as well as the addition.
 | ☑ | Z2.4 | §4: `htmx.config.boostDocumentAttributes` | Tests: a boosted full document, and an `hx-push-url` one, set and remove `lang` and `dir`; a swap into a panel leaves them; a fragment leaves them; a cache hit and a cache miss restore them; `on*` names are ignored; `[]` changes nothing |
 | ☑ | Z2.5 | §5: `hx-expect` and `htmx:unexpectedResponse` | Tests: a match swaps; no match swaps nothing (no OOB, no history push, no title) and fires the event with `expect`; an error status that swaps; an empty body; an invalid selector; a container's `hx-expect` gates nothing inside it |
 | ☑ | Z2.6 | Pre-release review (Gemini, High) of Z2.1–Z2.5 against interface.md | findings handled |
-| ☐ | Z2.7 | `Version = "2.0.11+htmz.0.1.0"` and `htmx.htmz = "0.1.0"` (H22); tag `embed/v0.1.0`; the global skill `~/.claude/skills/htmz/` | `go list -m github.com/epistemer/htmz/embed@v0.1.0` resolves through the proxy |
+| ☑ | Z2.7 | `Version = "2.0.11+htmz.0.1.0"` and `htmx.htmz = "0.1.0"` (H22); tag `embed/v0.1.0`; the global skill `~/.claude/skills/htmz/` | `go list -m github.com/epistemer/htmz/embed@v0.1.0` resolves through the proxy |
 
 ## Standing work
 

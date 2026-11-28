@@ -1688,10 +1688,17 @@ var htmx = (function() {
    * @param {ParentNode} fragment
    * @param {HtmxSettleInfo} settleInfo
    */
+  // htmz: the nodes htmx's own swaps insert. htmx processes them at settle; processing them
+  // earlier would hash their temporary htmx-added class and settle attributes, and settle
+  // would then initialise them again (docs/interface.md §3, amendment A1).
+  /** @type {WeakSet<Node>} */
+  const swapInsertedNodes = new WeakSet()
+
   function insertNodesBefore(parentNode, insertBefore, fragment, settleInfo) {
     handleAttributes(parentNode, fragment, settleInfo)
     while (fragment.childNodes.length > 0) {
       const child = fragment.firstChild
+      swapInsertedNodes.add(child) // htmz: observe leaves these to the settle step (docs/interface.md §3)
       addClassToElement(asElement(child), htmx.config.addedClass)
       parentNode.insertBefore(child, insertBefore)
       if (child.nodeType !== Node.TEXT_NODE && child.nodeType !== Node.COMMENT_NODE) {
@@ -3148,9 +3155,14 @@ var htmx = (function() {
    * @see https://htmx.org/api/#process
    *
    * @param {Element|string} elt element to process
+   * @param {function(Element): boolean} [skip] htmz: leaves out the elements it accepts (docs/interface.md §3)
    */
-  function processNode(elt) {
+  function processNode(elt, skip) {
     elt = resolveTarget(elt)
+    // htmz: htmx.process(elt) is public and may be handed extra arguments (nodes.forEach(htmx.process))
+    if (typeof skip !== 'function') {
+      skip = null
+    }
     if (eltIsDisabled(elt)) {
       cleanUpElement(elt)
       return
@@ -3161,6 +3173,9 @@ var htmx = (function() {
       elementsToInit.push(elt)
     }
     forEach(findElementsToProcess(elt), function(child) {
+      if (skip && skip(child)) { // htmz: see the parameter
+        return
+      }
       if (eltIsDisabled(child)) {
         cleanUpElement(child)
         return
@@ -3170,7 +3185,11 @@ var htmx = (function() {
       }
     })
 
-    forEach(findHxOnWildcardElements(elt), processHxOnWildcard)
+    forEach(findHxOnWildcardElements(elt), function(child) {
+      if (!(skip && skip(child))) { // htmz
+        processHxOnWildcard(child)
+      }
+    })
     forEach(elementsToInit, initNode)
   }
 
@@ -5326,6 +5345,40 @@ var htmx = (function() {
     })
   }
 
+  // htmz: observe (docs/interface.md §3, amendment A1)
+  /**
+   * Whether elt is, or is inside, a node htmx's own swap inserted that hasn't settled yet.
+   * htmx processes those at settle.
+   * @param {Element} elt
+   * @returns {boolean}
+   */
+  function inSettlingSwap(elt) {
+    const added = htmx.config.addedClass
+    for (let node = elt; node; node = node.parentElement) {
+      if (swapInsertedNodes.has(node) && node.classList.contains(added)) {
+        return true
+      }
+    }
+    return false
+  }
+
+  function initObserver() {
+    new MutationObserver(function(records) {
+      const body = getDocument().body
+      if (!body) {
+        return
+      }
+      forEach(records, function(record) {
+        forEach(record.addedNodes, function(node) {
+          if (node.nodeType === Node.ELEMENT_NODE && node.isConnected && body.contains(node) &&
+            !inSettlingSwap(/** @type {Element} */ (node))) {
+            processNode(/** @type {Element} */ (node), inSettlingSwap)
+          }
+        })
+      })
+    }).observe(getDocument().documentElement, { childList: true, subtree: true })
+  }
+
   // initialize the document
   ready(function() {
     mergeMetaConfig()
@@ -5358,19 +5411,7 @@ var htmx = (function() {
     })
     // htmz: observe (docs/interface.md §3)
     if (htmx.config.observe && typeof MutationObserver !== 'undefined') {
-      new MutationObserver(function(records) {
-        const body = getDocument().body
-        if (!body) {
-          return
-        }
-        forEach(records, function(record) {
-          forEach(record.addedNodes, function(node) {
-            if (node.nodeType === Node.ELEMENT_NODE && node.isConnected && body.contains(node)) {
-              processNode(/** @type {Element} */ (node))
-            }
-          })
-        })
-      }).observe(getDocument().documentElement, { childList: true, subtree: true })
+      initObserver()
     }
     /** @type {(ev: PopStateEvent) => any} */
     const originalPopstate = window.onpopstate ? window.onpopstate.bind(window) : null

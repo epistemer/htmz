@@ -162,10 +162,10 @@ describe('htmz: htmx:abort and trigger timers', function() {
       '<button id="b2" type="button" hx-get="/test" hx-target="#out2">go</button><div id="out2"></div></form>')
     htmx.trigger(form, 'click')
     this.server.requests.length.should.equal(1)
-    byId('b2').click() // replace: an internal abort on the form
-    var count = this.server.requests.length
+    byId('b2').click() // replace: an internal abort on the form; the click bubbles into the form's window and is dropped
+    this.server.requests.length.should.equal(2)
     htmx.trigger(form, 'click') // still inside the form's window
-    this.server.requests.length.should.equal(count)
+    this.server.requests.length.should.equal(2)
   })
 
   it('an htmx:abort without detail aborts its target instead of throwing', function(done) {

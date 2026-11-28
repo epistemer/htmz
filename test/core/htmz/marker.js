@@ -10,6 +10,18 @@ describe('htmz: version marker', function() {
     htmx.config.boostDocumentAttributes.should.deep.equal([])
   })
 
+  it('htmx.process still works as a forEach callback', function() {
+    var server = makeServer()
+    server.respondWith('GET', '/test', 'clicked')
+    getWorkArea().innerHTML = '<button hx-get="/test">a</button><button hx-get="/test">b</button>'
+    getWorkArea().querySelectorAll('button').forEach(htmx.process)
+    getWorkArea().querySelector('button').click()
+    server.respond()
+    getWorkArea().querySelector('button').innerHTML.should.equal('clicked')
+    server.restore()
+    clearWorkArea()
+  })
+
   it('with observe off, leaves an element another script appends inert, as htmx 2 does', function(done) {
     var server = makeServer()
     server.respondWith('GET', '/test', 'clicked')
