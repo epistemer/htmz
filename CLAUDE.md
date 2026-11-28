@@ -8,9 +8,9 @@ package `htmz`).
 - Read [docs/roadmap.md](docs/roadmap.md), then the newest entry of
   [docs/status.md](docs/status.md). Why the fork, the additive rule and
   upstream merges are in [docs/brief.md](docs/brief.md); the contract is
-  [docs/interface.md](docs/interface.md), a draft until epistemer locks it
-  (Z1). Its additions aren't built before the lock; the embed module
-  ships on its draft defaults (H25, H26) until then.
+  [docs/interface.md](docs/interface.md), locked by epistemer on
+  2026-11-28 (Z1). A change to what a page, a script or a Go caller writes
+  is an amendment, which comes back to epistemer.
 - Claude owns this repository until v1.0.0, on the terms of
   [docs/ownership.md](docs/ownership.md) (delegated 2026-11-28). Only API
   design is epistemer's, and the lock of interface.md.

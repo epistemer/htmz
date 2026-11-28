@@ -48,7 +48,7 @@ ui's `theme` requires.
 
 | ✓ | ID | Item | Done when |
 |---|---|---|---|
-| ☐ | Z1 | epistemer answers H1–H27 or takes their defaults; interface.md's status says locked | epistemer locks it |
+| ☑ | Z1 | epistemer answers H1–H27 or takes their defaults; interface.md's status says locked | epistemer locks it (2026-11-28: H14 and H22 on their alternatives, the rest on defaults) |
 
 ## Z2 — The additions, and `embed/v0.1.0`
 
@@ -62,10 +62,10 @@ behaviour) as well as the addition.
 | ☐ | Z2.1 | §2: `htmx:abort` cancels a pending `delay:` and clears `throttle:` | Tests: an abort during a delay issues no request; an abort with a request in flight and a delay pending stops both; `hx-sync` `replace` with a delay keeps 2.0.11's behaviour (H4); throttle fires at once after an abort |
 | ☐ | Z2.2 | §6: every config meta is read | Tests on a page of their own: two metas merge in order with the later winning; a bad meta is skipped; one meta behaves as before |
 | ☐ | Z2.3 | §3: `htmx.config.observe` | Tests: a node a script appends gets its `hx-get` working after a microtask; a moved node isn't re-initialised; htmx's own swap isn't processed twice; off by default |
-| ☐ | Z2.4 | §4: `htmx.config.boostDocumentAttributes` | Tests: a boosted full document sets and removes `lang` and `dir`; a fragment leaves them; a cache hit and a cache miss restore them; `on*` names are ignored; `[]` changes nothing |
+| ☐ | Z2.4 | §4: `htmx.config.boostDocumentAttributes` | Tests: a boosted full document, and an `hx-push-url` one, set and remove `lang` and `dir`; a swap into a panel leaves them; a fragment leaves them; a cache hit and a cache miss restore them; `on*` names are ignored; `[]` changes nothing |
 | ☐ | Z2.5 | §5: `hx-expect` and `htmx:unexpectedResponse` | Tests: a match swaps; no match swaps nothing (no OOB, no history push, no title) and fires the event with `expect`; an error status that swaps; an empty body; an invalid selector; a container's `hx-expect` gates nothing inside it |
 | ☐ | Z2.6 | Pre-release review (Gemini, High) of Z2.1–Z2.5 against interface.md | findings handled |
-| ☐ | Z2.7 | `Version = "2.0.11+htmz.0.1.0"`; tag `embed/v0.1.0`; the global skill `~/.claude/skills/htmz/` | `go list -m github.com/epistemer/htmz/embed@v0.1.0` resolves through the proxy |
+| ☐ | Z2.7 | `Version = "2.0.11+htmz.0.1.0"` and `htmx.htmz = "0.1.0"` (H22); tag `embed/v0.1.0`; the global skill `~/.claude/skills/htmz/` | `go list -m github.com/epistemer/htmz/embed@v0.1.0` resolves through the proxy |
 
 ## Standing work
 

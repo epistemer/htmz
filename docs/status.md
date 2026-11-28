@@ -3,6 +3,25 @@
 Newest entry first. Each working session adds one: what landed, decisions
 taken for epistemer, what's next, and what's waiting on epistemer.
 
+## 2026-11-28 — Z1: the interface is locked
+
+PR #1 (Z0) merged with all three checks green. epistemer then locked
+interface.md, with the answers relayed by ui's planning session:
+- **H14**, alternative: every full-document response swapped into the body
+  carries `boostDocumentAttributes` if it pushes or replaces the URL
+  (`hx-push-url`, `HX-Location` too), as well as boosted requests and
+  history restores. A forward visit and Back now agree.
+- **H22**, alternative: the script carries `htmx.htmz = "0.1.0"`, and
+  `htmx.version` stays upstream's.
+- **H1, H4, H25**: answered with their defaults.
+- **Every other question**: its default.
+
+neozp D9 (a GET never changes state) was checked against the contract,
+and nothing conflicts (interface.md §9).
+
+**Next.** Z2 builds §2–§6 on the branch `z2-additions` (so ui's W0.2 spike
+can use a branch build), then `embed/v0.1.0` and the skill.
+
 ## 2026-11-28 — Z0: bootstrap
 
 epistemer made htmz neozp's twelfth package on 2026-11-28, owned by Claude

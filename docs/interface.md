@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| Status | **Draft, not locked.** epistemer locks it at Z1: answering H1–H27 or taking their defaults. Until then the additions (§2–§6) aren't built, and the embed module (§7) ships on the defaults of H25 and H26, provisional until the lock |
+| Status | **Locked by epistemer on 2026-11-28** (Z1). H14 and H22 take their alternatives; H1, H4 and H25 were answered with their defaults, and every other question takes its default (§8). A change that alters what a page, a script or a Go caller writes or gets back is an amendment (§9) |
 | Date | 2026-11-28 |
-| Roadmap item | Z0 (drafted), Z1 (the lock) |
+| Roadmap item | Z0 (drafted), Z1 (locked), Z2 (built) |
 | Inputs | [brief.md](brief.md) §1 (the five gaps), htmx 2.0.11's `src/htmx.js`, ui's script (`theme/js/`: combobox, repeat, layout), ui's T11 |
 
 The contract of what htmz adds to htmx 2.0.11 and of the Go module that
@@ -29,8 +29,10 @@ draft checkable, and stop being exact as soon as Z2 edits the file.
 - **Error events** go through htmx's `triggerErrorEvent`: the detail gains
   `error` and the event is logged through `htmx.logger` if one is set, as
   `htmx:responseError` is.
-- **Version.** `htmx.version` stays `"2.0.11"` (brief §3.6). htmz adds no
-  runtime marker (H22).
+- **Version.** `htmx.version` stays `"2.0.11"` (brief §3.6). htmz adds a
+  marker of its own, `htmx.htmz`: the htmz release as a string, `"0.1.0"`
+  for `embed/v0.1.0` (H22). A script can tell htmz from htmx with
+  `typeof htmx.htmz === "string"`.
 
 | § | Addition | Kind | Default |
 |---|---|---|---|
@@ -165,26 +167,27 @@ observed nodes as for any processed node.
 | Default | `[]`, which is htmx 2's behaviour |
 | Read | when each response is swapped and each history entry is saved or restored |
 
-**What.** For a boosted response that is a full document, htmz copies the
-listed attributes from the response's `<html>` element onto
-`document.documentElement`. History saves them with the page and restores
+**What.** For a full-document response that replaces the page's body and
+moves the address, htmz copies the listed attributes from the response's
+`<html>` element onto `document.documentElement`. History saves them with the page and restores
 them with it. ui sets `["lang", "dir"]`.
 
-**Which responses** (H14: default, boosted requests and history restores):
+**Which responses** (H14, locked on its alternative):
 
-- a response to a request made by a boosted element (`HX-Boosted: true`)
-  whose swap target is `document.body`, the boost default. A boosted link
-  with `hx-target="#panel"` swaps a part of the page and leaves `<html>`
-  alone;
+- a response whose swap target is `document.body` and that either comes
+  from a boosted element or pushes or replaces the URL: by `hx-push-url`,
+  `hx-replace-url`, the `HX-Push-Url` or `HX-Replace-Url` headers, or
+  `HX-Location` (which pushes). A boosted element pushes unless it says
+  `hx-push-url="false"`, and it still counts then. A request that swaps
+  into `#panel` changes a part of the page and leaves `<html>` alone,
+  boosted or not;
 - a history restore loaded from the server (a cache miss,
   `loadHistoryFromServer`, line 3363);
 - a history restore from the cache (a hit, line 3395), from the values
   saved with the item.
 
-Other requests that push a URL (`hx-push-url`, `HX-Location`) leave
-`<html>` alone, even when they swap a full page into the body. Going Back
-to such a page later restores the attributes of its history entry, so the
-forward and the Back visit can differ: that asymmetry is H14's.
+So a forward visit and the Back visit to the same address carry the same
+attributes.
 
 **Exact behaviour, for a response.**
 
@@ -347,66 +350,75 @@ http.Handle("/assets/htmz/", http.StripPrefix("/assets/htmz/", http.FileServerFS
 | package | `package htmz`, at `github.com/epistemer/htmz/embed` | H25 |
 | `FS` | `var FS embed.FS` | holds exactly one file, `htmx.min.js`, a copy of `dist/htmx.min.js` |
 | `File` | `const File = "htmx.min.js"` | that file's name in `FS` |
-| `Version` | `const Version = "2.0.11+htmz.dev"` | htmx's base version, then the htmz release as semver build metadata (H26) |
+| `Version` | `const Version = "2.0.11+htmz.0.1.0"` | htmx's base version, then the htmz release as semver build metadata (H26); the release equals the script's `htmx.htmz` |
 | `Integrity` | `const Integrity = "sha384-…"` | the file's SRI hash, for `<script integrity>` |
 
 - **Module.** Go 1.27, standard library only, license 0BSD as upstream's
   (a copy of `LICENSE` sits in `embed/`).
 - **Version.** `Version` is `<htmx version>+htmz.<embed release>`. Before Z2
-  it is `2.0.11+htmz.dev`: the copy is unmodified htmx 2.0.11. The release
+  it was `2.0.11+htmz.dev`, an unmodified htmx 2.0.11. The release
   `embed/v0.1.0` sets `2.0.11+htmz.0.1.0`. An upstream merge changes the
   first part (`2.0.12+htmz.0.2.0`).
 - **Tags.** `embed/vX.Y.Z` only (brief §4).
 - **Checks.** `go test ./...` in `embed/` verifies that `Integrity` is the
   hash of the embedded file, that `Version` starts with the htmx version
-  the file declares, and, in the repository, that the copy equals
+  the file declares and ends with its `htmx.htmz`, and, in the repository, that the copy equals
   `../dist/htmx.min.js`. In a module zip, where `../dist` is absent, that
   last test skips; CI sets `HTMZ_REQUIRE_DIST=1`, which makes it fail
   instead.
 - ui's `theme` decides the URL, the hashed directory and the `<script>` tag;
   the embed module only ships the bytes.
 
-## 8. Questions for epistemer
+## 8. Questions, as locked
 
-Each has a default. Z1 is the lock: any question not answered takes its
-default.
+epistemer locked these on 2026-11-28; the answers reached this repository
+through ui's planning session, quoted: "H1 -> Default", "H4 -> Default",
+"H14 -> your take" (the alternative, the take this draft offered), "H22 ->
+Yes" (the alternative), "H25 -> Default". Every other question takes its
+default. The **Locked** column says which side each took; the text of
+§1–§7 is the locked behaviour.
 
-| # | Question | Default | Alternative |
-|---|---|---|---|
-| H1 | Is §2 always on, or behind a config key? | always on: no page can want a request to fire after it asked to abort it | `htmx.config.abortCancelsDelay` (default `false` keeps the additive rule strict; ui turns it on) |
-| H2 | Does an abort also clear the `throttle:` window? | yes, as the plan of 2026-11-28 has it: after an abort the next trigger fires at once, as on a fresh page | no, only `delay:` (Gemini's pick): throttle is rate limiting, and a page that aborts doesn't necessarily want its limit lifted; ui's combobox uses `delay:` only |
-| H3 | Which elements' timers does an abort clear? | E only, the element whose request it aborts (`detail.elt`, else the target) | E and every element inside E, so aborting a form also cancels its inputs' pending searches |
-| H4 | Do the aborts htmx raises itself (`hx-sync` `replace`, a superseded `abort`) clear timers too? | no: they keep 2.0.11's behaviour exactly (§2's form-and-button case) | yes (Gemini's pick): any `htmx:abort` clears, so a sync element's pending delay can't fire after a replacing request; simpler to build, but it changes that case |
-| H5 | Does cancelling a pending delay fire an event? | no | `htmx:triggerCancelled`, with the trigger spec |
-| H6 | Does `preventDefault()` on `htmx:abort` stop the clearing? | no, as it doesn't stop the XHR abort today | yes, for both the timer and (newly) the XHR |
-| H7 | Does an abort stop polling (`every`) and `load delay:`? | no: only `delay:` and `throttle:` on event triggers | yes, all of the element's timers |
-| H8 | Is `observe` the name? | `observe` | `processInsertedNodes`, `autoProcess` |
-| H9 | Are nodes htmx's own swap inserted skipped by the observer? | no: processed again, a no-op that costs a traversal | yes, the swap's own nodes tracked by identity (never by flushing the queue) |
-| H10 | Does `observe` clean up nodes other scripts remove? | no, as htmx 2 | yes, after a microtask if the node isn't connected again |
-| H11 | Does `observe` watch attribute changes (`hx-*` added to an existing element)? | no | yes, `attributes` with an `hx-`/`data-hx-` filter, re-processing the element |
-| H12 | What does `observe` process? | nodes inside `document.body` (observed from `document.documentElement`) | also `<head>`, or open shadow roots too |
-| H13 | Can `observe` be switched at run time? | no: read once at start-up | yes: a setter or `htmx.observe(bool)` |
-| H14 | Which responses carry `boostDocumentAttributes`? | boosted requests that swap the body, and history restores | every full-document response swapped into the body that pushes or replaces the URL (also `hx-push-url`, `HX-Location`), so forward and Back visits agree |
-| H15 | What does a fragment or `<body>`-only response do to `<html>`? | nothing | remove the listed attributes |
-| H16 | A full document that lacks a listed attribute: | the attribute is removed | kept as it was |
-| H17 | Are `on*` names refused? | yes, silently ignored | no filter: the app's list is trusted |
-| H18 | Is the history item's field `documentAttributes`, with `null` for absent? | yes | a list of `[name, value]` pairs |
-| H19 | Does copying the attributes fire an event? | no | a cancelable `htmx:beforeDocumentAttributes` with the names and values |
-| H20 | Is §6 always on, or behind a key? | always on: htmx 2 ignoring later metas is the gap | the first meta must set `htmx.config.mergeMetas: true` |
-| H21 | An error status that swaps and doesn't match `hx-expect`: | both fire, `htmx:unexpectedResponse` first, then `htmx:responseError` | only `htmx:unexpectedResponse` |
-| H22 | Does the script carry an htmz marker (`htmx.htmz = "0.1.0"`)? | no: the embed module's `Version` is the record, ui serves the build it pins, and `htmx.version` stays upstream's | yes (Gemini's pick): a script or DevTools can tell which htmz runs; it breaks nothing of htmx 2 |
-| H23 | Does `hx-expect` match against the whole response or the selected part? | the whole response, before `hx-select` and out-of-band selection | after `hx-select`, so it checks what is actually swapped into the target |
-| H24 | Is the meta merge shallow? | yes, as htmx 2: a later `responseHandling` replaces the whole list | deep for objects, appending arrays |
-| H25 | The Go package's name: | `htmz` in directory `embed` (a package named `embed` would shadow the standard library's, which ui's `theme` also imports); callers write the alias, as in §7 | `embed`, callers alias it; or the module `github.com/epistemer/htmz/htmzembed`, package `htmzembed`, so path and name agree (Gemini's pick) |
-| H26 | The `Version` format: | `2.0.11+htmz.0.1.0`, one string | also `HTMX = "2.0.11"`, so nobody parses the string |
-| H27 | Is `hx-expect` inherited? | no: on a container it would gate every request inside it | yes, as `hx-select` is, with `hx-disinherit` and `hx-expect=""` as the opt-outs |
+| # | Question | Default | Alternative | Locked |
+|---|---|---|---|---|
+| H1 | Is §2 always on, or behind a config key? | always on: no page can want a request to fire after it asked to abort it | `htmx.config.abortCancelsDelay` (default `false` keeps the additive rule strict; ui turns it on) | default (answered) |
+| H2 | Does an abort also clear the `throttle:` window? | yes, as the plan of 2026-11-28 has it: after an abort the next trigger fires at once, as on a fresh page | no, only `delay:` (Gemini's pick): throttle is rate limiting, and a page that aborts doesn't necessarily want its limit lifted; ui's combobox uses `delay:` only | default |
+| H3 | Which elements' timers does an abort clear? | E only, the element whose request it aborts (`detail.elt`, else the target) | E and every element inside E, so aborting a form also cancels its inputs' pending searches | default |
+| H4 | Do the aborts htmx raises itself (`hx-sync` `replace`, a superseded `abort`) clear timers too? | no: they keep 2.0.11's behaviour exactly (§2's form-and-button case) | yes (Gemini's pick): any `htmx:abort` clears, so a sync element's pending delay can't fire after a replacing request; simpler to build, but it changes that case | default (answered) |
+| H5 | Does cancelling a pending delay fire an event? | no | `htmx:triggerCancelled`, with the trigger spec | default |
+| H6 | Does `preventDefault()` on `htmx:abort` stop the clearing? | no, as it doesn't stop the XHR abort today | yes, for both the timer and (newly) the XHR | default |
+| H7 | Does an abort stop polling (`every`) and `load delay:`? | no: only `delay:` and `throttle:` on event triggers | yes, all of the element's timers | default |
+| H8 | Is `observe` the name? | `observe` | `processInsertedNodes`, `autoProcess` | default |
+| H9 | Are nodes htmx's own swap inserted skipped by the observer? | no: processed again, a no-op that costs a traversal | yes, the swap's own nodes tracked by identity (never by flushing the queue) | default |
+| H10 | Does `observe` clean up nodes other scripts remove? | no, as htmx 2 | yes, after a microtask if the node isn't connected again | default |
+| H11 | Does `observe` watch attribute changes (`hx-*` added to an existing element)? | no | yes, `attributes` with an `hx-`/`data-hx-` filter, re-processing the element | default |
+| H12 | What does `observe` process? | nodes inside `document.body` (observed from `document.documentElement`) | also `<head>`, or open shadow roots too | default |
+| H13 | Can `observe` be switched at run time? | no: read once at start-up | yes: a setter or `htmx.observe(bool)` | default |
+| H14 | Which responses carry `boostDocumentAttributes`? | boosted requests that swap the body, and history restores | every full-document response swapped into the body that pushes or replaces the URL (also `hx-push-url`, `HX-Location`), so forward and Back visits agree | **alternative** |
+| H15 | What does a fragment or `<body>`-only response do to `<html>`? | nothing | remove the listed attributes | default |
+| H16 | A full document that lacks a listed attribute: | the attribute is removed | kept as it was | default |
+| H17 | Are `on*` names refused? | yes, silently ignored | no filter: the app's list is trusted | default |
+| H18 | Is the history item's field `documentAttributes`, with `null` for absent? | yes | a list of `[name, value]` pairs | default |
+| H19 | Does copying the attributes fire an event? | no | a cancelable `htmx:beforeDocumentAttributes` with the names and values | default |
+| H20 | Is §6 always on, or behind a key? | always on: htmx 2 ignoring later metas is the gap | the first meta must set `htmx.config.mergeMetas: true` | default |
+| H21 | An error status that swaps and doesn't match `hx-expect`: | both fire, `htmx:unexpectedResponse` first, then `htmx:responseError` | only `htmx:unexpectedResponse` | default |
+| H22 | Does the script carry an htmz marker (`htmx.htmz = "0.1.0"`)? | no: the embed module's `Version` is the record, ui serves the build it pins, and `htmx.version` stays upstream's | yes (Gemini's pick): a script or DevTools can tell which htmz runs; it breaks nothing of htmx 2 | **alternative** |
+| H23 | Does `hx-expect` match against the whole response or the selected part? | the whole response, before `hx-select` and out-of-band selection | after `hx-select`, so it checks what is actually swapped into the target | default |
+| H24 | Is the meta merge shallow? | yes, as htmx 2: a later `responseHandling` replaces the whole list | deep for objects, appending arrays | default |
+| H25 | The Go package's name: | `htmz` in directory `embed` (a package named `embed` would shadow the standard library's, which ui's `theme` also imports); callers write the alias, as in §7 | `embed`, callers alias it; or the module `github.com/epistemer/htmz/htmzembed`, package `htmzembed`, so path and name agree (Gemini's pick) | default (answered) |
+| H26 | The `Version` format: | `2.0.11+htmz.0.1.0`, one string | also `HTMX = "2.0.11"`, so nobody parses the string | default |
+| H27 | Is `hx-expect` inherited? | no: on a container it would gate every request inside it | yes, as `hx-select` is, with `hx-disinherit` and `hx-expect=""` as the opt-outs | default |
 
-The names are also questions: `hx-expect` and `htmx:unexpectedResponse`
-(alternatives `hx-require`, `htmx:responseMismatch`), and
-`boostDocumentAttributes` (alternative `boostHtmlAttributes`). The defaults
-are the names above.
+The names were questions too, and keep their defaults: `hx-expect`,
+`htmx:unexpectedResponse` and `boostDocumentAttributes`.
 
 ## 9. Amendments
 
-None yet. After the lock, each amendment is listed here with its date and
-the status entry that records it.
+None yet. Each amendment is listed here with its date and the status entry
+that records it.
+
+**neozp D9** (2026-11-28, binding every package: a GET never changes
+state). Nothing here conflicts. htmz issues no request on its own: `observe`
+only activates markup an app wrote (an observed `hx-trigger="load"` sends
+the request the app declared), `boostDocumentAttributes` and the config
+metas change no server state, and `hx-expect` and an abort only refuse or
+cancel requests.

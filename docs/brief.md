@@ -4,7 +4,7 @@
 |---|---|
 | Status | Accepted with Z0 (2026-11-28). The fork, its owner and the additive rule were decided by epistemer on 2026-11-28 |
 | Base | htmx 2.0.11 (`v2.0.11`, upstream commit `fa978b24`), plus upstream's `master` at `51c3e67b` (a website commit) |
-| Contract | [interface.md](interface.md), a draft until epistemer locks it (Z1) |
+| Contract | [interface.md](interface.md), locked by epistemer on 2026-11-28 (Z1) |
 | Plan | [roadmap.md](roadmap.md) |
 
 htmz is neozp's twelfth package: a fork of htmx 2 that adds what ui needs and
@@ -62,7 +62,7 @@ it comes back to them (ownership.md).
   own `npm run dist`. The global stays `htmx`, the attributes stay `hx-*`,
   the events stay `htmx:*`. Extensions written for htmx 2 work unchanged.
 - **The additions**, listed in [interface.md](interface.md): one attribute,
-  two config keys, one event, and two changes to existing behaviour that
+  two config keys, one event, the `htmx.htmz` marker, and two changes to existing behaviour that
   htmx 2 apps can't observe unless they rely on the gap (§3).
 - **The Go module `embed/`**, `github.com/epistemer/htmz/embed`: a copy of
   `dist/htmx.min.js` as an `fs.FS`, its version and its SRI hash. ui's
@@ -105,8 +105,9 @@ upstream 2.x fixes keep merging. Concretely:
    later takes the same name with another meaning, that is an interface
    amendment, not a silent merge.
 6. **`htmx.version` stays upstream's.** It reads `2.0.11`, so extensions
-   that check it behave as on htmx. The htmz version lives in the embed
-   module (interface.md §7).
+   that check it behave as on htmx. The htmz release is `htmx.htmz`
+   (`"0.1.0"`), and the embed module's `Version` carries both
+   (interface.md §1, §7).
 
 ## 4. Merging upstream
 
