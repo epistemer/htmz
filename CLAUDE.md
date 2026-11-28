@@ -9,7 +9,8 @@ package `htmz`).
   [docs/status.md](docs/status.md). Why the fork, the additive rule and
   upstream merges are in [docs/brief.md](docs/brief.md); the contract is
   [docs/interface.md](docs/interface.md), a draft until epistemer locks it
-  (Z1). Nothing in it is built before the lock.
+  (Z1). Its additions aren't built before the lock; the embed module
+  ships on its draft defaults (H25, H26) until then.
 - Claude owns this repository until v1.0.0, on the terms of
   [docs/ownership.md](docs/ownership.md) (delegated 2026-11-28). Only API
   design is epistemer's, and the lock of interface.md.

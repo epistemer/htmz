@@ -51,10 +51,10 @@ box, a custom element or a right-to-left locale meets them. Fixing them in
 htmx itself takes the workarounds out of ui's script and gives every neozp
 app the same behaviour.
 
-**Why not upstream.** htmx's 2.x line is in maintenance while its authors
-work on the next major version, so new 2.x features are unlikely to land
-soon. htmz may still offer a fix upstream later; that is speaking for
-epistemer, so it comes back to them (ownership.md).
+**Why not upstream.** htmz doesn't wait on upstream: ui needs these now,
+and whether htmx's 2.x line takes new features is upstream's call. htmz
+may still offer a fix upstream later; that is speaking for epistemer, so
+it comes back to them (ownership.md).
 
 ## 2. What htmz is
 

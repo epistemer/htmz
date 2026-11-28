@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **Draft, not locked.** epistemer locks it at Z1: answering H1–H27 or taking their defaults. Until then nothing here is built |
+| Status | **Draft, not locked.** epistemer locks it at Z1: answering H1–H27 or taking their defaults. Until then the additions (§2–§6) aren't built, and the embed module (§7) ships on the defaults of H25 and H26, provisional until the lock |
 | Date | 2026-11-28 |
 | Roadmap item | Z0 (drafted), Z1 (the lock) |
 | Inputs | [brief.md](brief.md) §1 (the five gaps), htmx 2.0.11's `src/htmx.js`, ui's script (`theme/js/`: combobox, repeat, layout), ui's T11 |
@@ -79,10 +79,11 @@ timers. htmx 2 dispatches `htmx:abort` internally, on the sync element, for
 `hx-sync` `replace` and for an `abort`-able request being superseded (lines
 4406 and 4415). Those keep their 2.0.11 behaviour (H4: default, internal
 aborts clear nothing). The case it decides: a form with
-`hx-trigger="input delay:500ms"` holds a button with its own `hx-post` and
-`hx-sync="closest form:replace"`. The button is clicked while the form's
-delay is pending. On htmx 2 the delayed request still fires afterwards and,
-by `replace`, aborts the button's. Clearing timers on internal aborts would
+`hx-trigger="input delay:500ms"` and `hx-sync="this:replace"` holds a
+button with its own `hx-post`, which inherits the form's `hx-sync`. The
+button is clicked while the form's delay is pending. Its request raises
+`htmx:abort` on the form, which clears nothing on htmx 2. The delayed
+request still fires afterwards and, by `replace`, aborts the button's. Clearing timers on internal aborts would
 cancel the delayed request instead, which is arguably what `replace` means,
 but it changes a page that works on htmx 2. (A second trigger on the *same*
 element already cancels its pending delay in htmx 2, line 2620, before
