@@ -1,0 +1,48 @@
+# Status log
+
+Newest entry first. Each working session adds one: what landed, decisions
+taken for epistemer, what's next, and what's waiting on epistemer.
+
+## 2026-11-28 — Z0: bootstrap
+
+epistemer made htmz neozp's twelfth package on 2026-11-28, owned by Claude
+until v1.0.0 on the other packages' terms. The fork is strictly additive, and
+ui will embed a pinned build. Z0 lands on the PR `z0-bootstrap`:
+
+- **Docs**: ownership.md, brief.md, this log, the roadmap, CLAUDE.md.
+- **Interface draft**: interface.md, with questions H1–H27.
+- **Embed module**: `embed/`, the Go module
+  `github.com/epistemer/htmz/embed` (package `htmz`). It holds `FS`,
+  `File`, `Version` (`2.0.11+htmz.dev`) and `Integrity`, with tests that
+  the copy equals `dist/htmx.min.js` and matches its hash. The hash is the
+  one upstream's README publishes for 2.0.11, so the copy is unmodified.
+- **CI**: upstream's `ci.yml` is untouched and runs the suite on PRs to
+  `master`. A new `htmz.yml` holds the dist check and the Go tests.
+
+**Reviewed:** Gemini 4 Neon (Medium), review 0001 (Argon was cooling
+down). Of its 14 findings, 11 are fixed in the draft and 3 are kept with
+their reasons. Where Gemini prefers an alternative (H2, H4, H22, H25), the
+question says so.
+
+**Decided for you:**
+- The base is upstream's `master` at `51c3e67b`, which is the `v2.0.11` tag
+  plus one website commit.
+- The root is never tagged, because upstream owns `v0.0.1`…`v2.0.x`. The
+  only tags are `embed/v…`.
+- The dist check compares `htmx.min.js.gz` decompressed, because gzip's
+  bytes differ between gzip builds (a local rebuild changed the file by 47
+  bytes with identical content).
+- htmz's tests go in new files under `test/core/htmz/`, which upstream's
+  runner already globs, so `web-test-runner.config.mjs` stays upstream's.
+
+**Waiting on epistemer** (API design, Z1): interface.md §8, questions
+H1–H27. Each has a default. The two behaviour changes are always on by
+default:
+- H1: an abort cancels a pending delay;
+- H20: every config meta is read.
+
+H25 (the Go package is named `htmz`, not `embed`) and H26 (the `Version`
+format) decide what ui imports.
+
+**Next.** Z1 is epistemer's lock. Then Z2 builds the additions in the order
+of the roadmap and releases `embed/v0.1.0`.
