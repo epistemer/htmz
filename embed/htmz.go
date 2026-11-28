@@ -22,10 +22,10 @@ var FS embed.FS
 const File = "htmx.min.js"
 
 // Version is the htmx version htmz is based on, then the htmz release as
-// semver build metadata: "2.0.11+htmz.0.1.0". Before the first release the
-// metadata is "htmz.dev", and the script is unmodified htmx.
-const Version = "2.0.11+htmz.dev"
+// semver build metadata: "2.0.11+htmz.0.1.0". The release is also the
+// script's htmx.htmz; htmx.version stays upstream's.
+const Version = "2.0.11+htmz.0.1.0"
 
 // Integrity is the script's Subresource Integrity hash, for the integrity
 // attribute of its <script> tag.
-const Integrity = "sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg"
+const Integrity = "sha384-xfNYv+jrEetIF7TUJbCcez0yq3eLogRmJ5jlxim2ltjlz4wYrJHfVEkzbm9ITwlx"

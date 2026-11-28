@@ -11,6 +11,16 @@ export type SwapOptions = {
     beforeSwapCallback?: swapCallback;
     title?: string;
     historyRequest?: boolean;
+    /**
+     * htmz: copy the response's <html> attributes (docs/interface.md §4)
+     */
+    applyDocumentAttributes?: boolean;
+    /**
+     * htmz: the attributes to copy, from a history item
+     */
+    documentAttributes?: {
+        [x: string]: string;
+    };
 };
 export type swapCallback = () => any;
 export type HtmxSwapStyle = "innerHTML" | "outerHTML" | "beforebegin" | "afterbegin" | "beforeend" | "afterend" | "delete" | "none" | string;
@@ -211,9 +221,12 @@ declare namespace htmx {
         let allowNestedOobSwaps: boolean;
         let historyRestoreAsHxRequest: boolean;
         let reportValidityOfForms: boolean;
+        let observe: boolean;
+        let boostDocumentAttributes: string[];
     }
     let parseInterval: (str: string) => number | undefined;
     let location: Location;
     let _: (str: string) => any;
     let version: string;
+    let htmz: string;
 }

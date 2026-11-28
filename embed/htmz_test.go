@@ -46,8 +46,12 @@ func TestIntegrity(t *testing.T) {
 	}
 }
 
-// The minified script declares its version as version:"2.0.11".
-var versionRE = regexp.MustCompile(`version:"([^"]+)"`)
+// The minified script declares its versions as version:"2.0.11" and
+// htmz:"0.1.0".
+var (
+	versionRE = regexp.MustCompile(`version:"([^"]+)"`)
+	htmzRE    = regexp.MustCompile(`htmz:"([^"]+)"`)
+)
 
 func TestVersion(t *testing.T) {
 	m := versionRE.FindSubmatch(script(t))
@@ -61,8 +65,12 @@ func TestVersion(t *testing.T) {
 	if base != string(m[1]) {
 		t.Errorf("Version's base = %q, but the script declares htmx %q", base, m[1])
 	}
-	if !regexp.MustCompile(`^htmz\.(dev|\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?)$`).MatchString(meta) {
-		t.Errorf("Version's metadata = %q, want htmz.dev or htmz.X.Y.Z", meta)
+	h := htmzRE.FindSubmatch(script(t))
+	if h == nil {
+		t.Fatalf("no htmz:\"…\" in the embedded %s", htmz.File)
+	}
+	if want := "htmz." + string(h[1]); meta != want {
+		t.Errorf("Version's metadata = %q, but the script declares htmx.htmz %q (want %q)", meta, h[1], want)
 	}
 }
 

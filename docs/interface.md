@@ -323,8 +323,8 @@ app adds or overrides keys with its own meta after it.
    the earlier meta's list (H24).
 2. **A meta that isn't valid JSON** is skipped. htmx 2's `parseJSON` logs
    it through `htmx.logger`, and the other metas still apply. A meta whose
-   JSON isn't an object (`[1,2]`, `true`, `null`) is skipped and logged
-   too; htmx 2 would merge an array's indexes into the config.
+   JSON isn't an object (`[1,2]`, `true`) is skipped and logged too, and
+   one that is `null` is skipped; htmx 2 would merge an array's indexes into the config.
 3. **Where.** Anywhere in the document, as htmx 2's `querySelector` finds
    the first anywhere. In practice `<head>`.
 4. **When.** Once, at start-up, as today. A meta added later, or one in a

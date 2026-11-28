@@ -286,7 +286,20 @@ var htmx = (function() {
        * @type boolean
        * @default false
        */
-      reportValidityOfForms: false
+      reportValidityOfForms: false,
+      // htmz: observe and boostDocumentAttributes (docs/interface.md §3, §4)
+      /**
+       * Whether a MutationObserver processes elements that other scripts insert into the body, so their hx-* attributes work without htmx.process. Read once, at start-up.
+       * @type boolean
+       * @default false
+       */
+      observe: false,
+      /**
+       * Attributes of a full-document response's <html> that a swap replacing the body and moving the address copies onto the document's <html>, and that history saves and restores.
+       * @type string[]
+       * @default []
+       */
+      boostDocumentAttributes: []
     },
     /** @type {typeof parseInterval} */
     parseInterval: null,
@@ -297,7 +310,9 @@ var htmx = (function() {
     location,
     /** @type {typeof internalEval} */
     _: null,
-    version: '2.0.11'
+    version: '2.0.11',
+    // htmz: the htmz release; htmx.version stays upstream's (docs/interface.md §1)
+    htmz: '0.1.0'
   }
   // Tsc madness part 2
   htmx.onLoad = onLoadHelper
@@ -597,10 +612,79 @@ var htmx = (function() {
   }
 
   /**
-   * @typedef {DocumentFragment & {title?: string}} DocumentFragmentWithTitle
+   * @typedef {DocumentFragment & {title?: string, documentAttributes?: Object<string, string|null>}} DocumentFragmentWithTitle
    * @description  a document fragment representing the response HTML, including
-   * a `title` property for any title information found
+   * a `title` property for any title information found, and (htmz) the configured attributes of a full document's <html>
    */
+
+  // htmz: boostDocumentAttributes (docs/interface.md §4)
+  /**
+   * The configured attribute names, lowercased, without event handlers or invalid names.
+   * @returns {string[]}
+   */
+  function documentAttributeNames() {
+    const names = htmx.config.boostDocumentAttributes
+    const result = []
+    if (!Array.isArray(names)) {
+      return result
+    }
+    const probe = getDocument().createElement('div')
+    forEach(names, function(name) {
+      if (typeof name !== 'string') {
+        return
+      }
+      name = name.replace(/[A-Z]/g, function(c) { return c.toLowerCase() })
+      if (name.indexOf('on') === 0 || result.indexOf(name) >= 0) {
+        return
+      }
+      try {
+        probe.setAttribute(name, '')
+      } catch (e) {
+        return
+      }
+      result.push(name)
+    })
+    return result
+  }
+
+  /**
+   * @param {Element} elt
+   * @returns {Object<string, string|null>|undefined}
+   */
+  function readDocumentAttributes(elt) {
+    const names = documentAttributeNames()
+    if (names.length === 0 || !elt) {
+      return undefined
+    }
+    /** @type {Object<string, string|null>} */
+    const attributes = {}
+    forEach(names, function(name) {
+      attributes[name] = elt.getAttribute(name)
+    })
+    return attributes
+  }
+
+  /**
+   * Sets or removes each configured name that attributes carries; other names change nothing.
+   * @param {Object<string, string|null>|undefined} attributes
+   */
+  function applyDocumentAttributes(attributes) {
+    if (!attributes || typeof attributes !== 'object') {
+      return
+    }
+    const html = getDocument().documentElement
+    forEach(documentAttributeNames(), function(name) {
+      if (!Object.prototype.hasOwnProperty.call(attributes, name)) {
+        return
+      }
+      const value = attributes[name]
+      if (value === null) {
+        html.removeAttribute(name)
+      } else if (typeof value === 'string') {
+        html.setAttribute(name, value)
+      }
+    })
+  }
 
   /**
    * @param {string} response HTML
@@ -620,6 +704,8 @@ var htmx = (function() {
       const doc = parseHTML(response)
       takeChildrenFor(fragment, doc.body)
       fragment.title = doc.title
+      // htmz: boostDocumentAttributes (docs/interface.md §4)
+      fragment.documentAttributes = readDocumentAttributes(doc.documentElement)
     } else if (startTag === 'body') {
       // parse body w/o wrapping in template
       fragment = /** @type DocumentFragmentWithTitle */ (new DocumentFragment())
@@ -1961,6 +2047,8 @@ var htmx = (function() {
         let fragment = typeof content === 'string' ? makeFragment(content) : content
 
         settleInfo.title = swapOptions.title || fragment.title
+        // htmz: boostDocumentAttributes (docs/interface.md §4)
+        const documentAttributes = swapOptions.documentAttributes || fragment.documentAttributes
         if (swapOptions.historyRequest) {
           // @ts-ignore fragment can be a parentNode Element
           fragment = fragment.querySelector('[hx-history-elt],[data-hx-history-elt]') || fragment
@@ -2009,6 +2097,10 @@ var htmx = (function() {
           swapWithStyle(swapSpec.swapStyle, swapOptions.contextElement, target, fragment, settleInfo)
         }
         restorePreservedElements()
+        // htmz: boostDocumentAttributes, before htmx:afterSwap (docs/interface.md §4)
+        if (swapOptions.applyDocumentAttributes) {
+          applyDocumentAttributes(documentAttributes)
+        }
       }
 
       // apply saved focus and selection information to swapped content
@@ -3237,6 +3329,11 @@ var htmx = (function() {
 
     /** @type HtmxHistoryItem */
     const newHistoryItem = { url, content: innerHTML, title, scroll }
+    // htmz: boostDocumentAttributes (docs/interface.md §4)
+    const documentAttributes = readDocumentAttributes(getDocument().documentElement)
+    if (documentAttributes) {
+      newHistoryItem.documentAttributes = documentAttributes
+    }
 
     triggerEvent(getDocument().body, 'htmx:historyItemCreated', { item: newHistoryItem, cache: historyCache })
 
@@ -3263,6 +3360,7 @@ var htmx = (function() {
    * @property {string} content
    * @property {string} title
    * @property {number} scroll
+   * @property {Object<string, string|null>} [documentAttributes] htmz: the configured <html> attributes at save time
    */
 
   /**
@@ -3377,7 +3475,8 @@ var htmx = (function() {
         triggerEvent(getDocument().body, 'htmx:historyCacheMissLoad', details)
         swap(details.historyElt, details.response, swapSpec, {
           contextElement: details.historyElt,
-          historyRequest: true
+          historyRequest: true,
+          applyDocumentAttributes: true // htmz: docs/interface.md §4
         })
         setCurrentPathForHistory(details.path)
         triggerEvent(getDocument().body, 'htmx:historyRestore', { path, cacheMiss: true, serverResponse: details.response })
@@ -3403,7 +3502,10 @@ var htmx = (function() {
       if (triggerEvent(getDocument().body, 'htmx:historyCacheHit', details)) {
         swap(details.historyElt, cached.content, swapSpec, {
           contextElement: details.historyElt,
-          title: cached.title
+          title: cached.title,
+          // htmz: docs/interface.md §4
+          applyDocumentAttributes: true,
+          documentAttributes: cached.documentAttributes
         })
         setCurrentPathForHistory(details.path)
         triggerEvent(getDocument().body, 'htmx:historyRestore', details)
@@ -4317,6 +4419,21 @@ var htmx = (function() {
    * @param {boolean} [confirmed]
    * @return {Promise<void>}
    */
+  // htmz: aborts htmx raises itself keep htmx 2's behaviour and clear no timer (docs/interface.md §2)
+  let raisingInternalAbort = false
+
+  /**
+   * @param {Element} elt
+   */
+  function raiseInternalAbort(elt) {
+    raisingInternalAbort = true
+    try {
+      triggerEvent(elt, 'htmx:abort')
+    } finally {
+      raisingInternalAbort = false
+    }
+  }
+
   function issueAjaxRequest(verb, path, elt, event, etc, confirmed) {
     let resolve = null
     let reject = null
@@ -4404,7 +4521,7 @@ var htmx = (function() {
           abortable = true
         }
       } else if (syncStrategy === 'replace') {
-        triggerEvent(syncElt, 'htmx:abort') // abort the current request and continue
+        raiseInternalAbort(syncElt) // abort the current request and continue
       } else if (syncStrategy.indexOf('queue') === 0) {
         const queueStrArray = syncStrategy.split(' ')
         queueStrategy = (queueStrArray[1] || 'last').trim()
@@ -4413,7 +4530,7 @@ var htmx = (function() {
 
     if (eltData.xhr) {
       if (eltData.abortable) {
-        triggerEvent(syncElt, 'htmx:abort') // abort the current request and continue
+        raiseInternalAbort(syncElt) // abort the current request and continue
       } else {
         if (queueStrategy == null) {
           if (event) {
@@ -4853,6 +4970,33 @@ var htmx = (function() {
    * @param {Element} elt
    * @param {HtmxResponseInfo} responseInfo
    */
+  // htmz: hx-expect (docs/interface.md §5)
+  /**
+   * Whether a response that would be swapped holds a match for the requesting element's hx-expect.
+   * Fires htmx:unexpectedResponse when it doesn't.
+   * @param {Element} elt
+   * @param {string} serverResponse
+   * @param {HtmxResponseInfo} responseInfo
+   * @returns {boolean}
+   */
+  function responseMatchesExpect(elt, serverResponse, responseInfo) {
+    const expect = getAttributeValue(elt, 'hx-expect')
+    if (!expect || !expect.trim()) {
+      return true
+    }
+    /** @type {{expect: string, error?: string}} */
+    const detail = { expect }
+    try {
+      if (makeFragment(typeof serverResponse === 'string' ? serverResponse : '').querySelector(expect)) {
+        return true
+      }
+    } catch (e) {
+      detail.error = e.message
+    }
+    triggerErrorEvent(elt, 'htmx:unexpectedResponse', mergeObjects(mergeObjects({}, responseInfo), detail))
+    return false
+  }
+
   function handleAjaxResponse(elt, responseInfo) {
     const xhr = responseInfo.xhr
     let target = responseInfo.target
@@ -4945,6 +5089,13 @@ var htmx = (function() {
     responseInfo.failed = isError // Make failed property available to response events
     responseInfo.successful = !isError // Make successful property available to response events
 
+    // htmz: hx-expect, before anything of the swap (docs/interface.md §5)
+    if (beforeSwapDetails.shouldSwap && !responseMatchesExpect(elt, serverResponse, responseInfo)) {
+      beforeSwapDetails.shouldSwap = false
+      responseInfo.failed = true
+      responseInfo.successful = false
+    }
+
     if (beforeSwapDetails.shouldSwap) {
       if (xhr.status === 286) {
         cancelPolling(elt)
@@ -4981,6 +5132,9 @@ var htmx = (function() {
       swap(target, serverResponse, swapSpec, {
         select: selectOverride === 'unset' ? null : selectOverride || select,
         selectOOB,
+        // htmz: a full document replacing the body and moving the address (docs/interface.md §4)
+        applyDocumentAttributes: asElement(resolveTarget(target)) === getDocument().body &&
+          (!!getInternalData(elt).boosted || !!historyUpdate.type),
         eventInfo: responseInfo,
         anchor: responseInfo.pathInfo.anchor,
         contextElement: elt,
@@ -5157,11 +5311,16 @@ var htmx = (function() {
     }
   }
 
+  // htmz: every config meta, in document order, the later winning (docs/interface.md §6)
   function mergeMetaConfig() {
-    const metaConfig = getMetaConfig()
-    if (metaConfig) {
-      htmx.config = mergeObjects(htmx.config, metaConfig)
-    }
+    forEach(getDocument().querySelectorAll('meta[name="htmx-config"]'), function(/** @type HTMLMetaElement */ element) {
+      const metaConfig = parseJSON(element.content)
+      if (metaConfig && typeof metaConfig === 'object' && !Array.isArray(metaConfig)) {
+        htmx.config = mergeObjects(htmx.config, metaConfig)
+      } else if (metaConfig !== null) {
+        logError('htmx-config meta is not a JSON object: ' + element.content)
+      }
+    })
   }
 
   // initialize the document
@@ -5174,12 +5333,37 @@ var htmx = (function() {
       "[hx-trigger='restored'],[data-hx-trigger='restored']"
     )
     body.addEventListener('htmx:abort', function(evt) {
-      const target = (/** @type {CustomEvent} */(evt)).detail.elt || evt.target
+      // htmz: read detail only when there is one (docs/interface.md §2)
+      const detail = (/** @type {CustomEvent} */(evt)).detail
+      const target = (detail && detail.elt) || evt.target
       const internalData = getInternalData(target)
       if (internalData && internalData.xhr) {
         internalData.xhr.abort()
       }
+      // htmz: an abort htmx didn't raise also cancels a pending delay: and ends a throttle: window (docs/interface.md §2)
+      if (internalData && !raisingInternalAbort) {
+        if (internalData.delayed) {
+          clearTimeout(internalData.delayed)
+          internalData.delayed = null
+        }
+        if (internalData.throttle) {
+          clearTimeout(internalData.throttle)
+          internalData.throttle = null
+        }
+      }
     })
+    // htmz: observe (docs/interface.md §3)
+    if (htmx.config.observe && typeof MutationObserver !== 'undefined') {
+      new MutationObserver(function(records) {
+        forEach(records, function(record) {
+          forEach(record.addedNodes, function(node) {
+            if (node instanceof Element && node.isConnected && getDocument().body.contains(node)) {
+              processNode(node)
+            }
+          })
+        })
+      }).observe(getDocument().documentElement, { childList: true, subtree: true })
+    }
     /** @type {(ev: PopStateEvent) => any} */
     const originalPopstate = window.onpopstate ? window.onpopstate.bind(window) : null
     /** @type {(ev: PopStateEvent) => any} */
@@ -5221,6 +5405,8 @@ var htmx = (function() {
  * @property {swapCallback} [beforeSwapCallback]
  * @property {string} [title]
  * @property {boolean} [historyRequest]
+ * @property {boolean} [applyDocumentAttributes] htmz: copy the response's <html> attributes (docs/interface.md §4)
+ * @property {Object<string, string|null>} [documentAttributes] htmz: the attributes to copy, from a history item
  */
 
 /**
