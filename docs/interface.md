@@ -428,7 +428,7 @@ records it.
   again, a no-op") rested on step 3's idempotence, which doesn't hold
   before settle: the default settle delay of 20 ms made a swapped
   `hx-trigger="load"` fire twice. The skip H9's alternative described
-  keeps step 3's promise. Found in Z2's review, covered by tests on the
+  keeps step 3's promise. Found by Claude checking Z2 before the release (not in review 0002), covered by tests on the
   observe page.
 
 **neozp D9** (2026-11-28, binding every package: a GET never changes
