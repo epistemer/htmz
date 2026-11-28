@@ -1,0 +1,53 @@
+# htmz's own CI. Upstream's suite (lint, types, mocha in headless Chromium)
+# runs from upstream's ci.yml, which htmz leaves untouched (docs/brief.md §3).
+name: htmz
+
+on:
+  push:
+    branches: [ master ]
+  pull_request:
+    branches: [ master ]
+
+permissions:
+  contents: read
+
+jobs:
+  dist:
+    name: dist is built from src
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20.x'
+      - run: npm ci
+      - run: npm run dist
+      # gzip's bytes differ between gzip builds, so the .gz is compared
+      # decompressed; everything else must be byte-identical.
+      - name: No diff outside the gzip file
+        run: |
+          git diff --stat --exit-code -- . ':(exclude)dist/htmx.min.js.gz'
+          untracked=$(git ls-files --others --exclude-standard)
+          test -z "$untracked" || { echo "untracked after the build:"; echo "$untracked"; exit 1; }
+      - name: The committed gzip file holds the built script
+        run: |
+          git checkout -- dist/htmx.min.js.gz
+          gunzip -c dist/htmx.min.js.gz | cmp - dist/htmx.min.js
+
+  embed:
+    name: go test (embed)
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: embed
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.x'
+          cache: false
+      - run: test -z "$(gofmt -l .)"
+      - run: go vet ./...
+      - run: go test -race ./...
+        env:
+          HTMZ_REQUIRE_DIST: '1'
