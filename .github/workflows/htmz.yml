@@ -34,6 +34,19 @@ jobs:
           git checkout -- dist/htmx.min.js.gz
           gunzip -c dist/htmx.min.js.gz | cmp - dist/htmx.min.js
 
+  page:
+    name: htmz page tests (several metas, observe)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20.x'
+      - run: npm ci
+      - run: npx eslint test/htmz
+      - run: npx playwright install --with-deps chromium
+      - run: npx web-test-runner --config test/htmz/web-test-runner.config.mjs --browsers chromium --playwright
+
   embed:
     name: go test (embed)
     runs-on: ubuntu-24.04

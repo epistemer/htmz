@@ -136,13 +136,16 @@ so it survives a replaced `<body>`, and calls
 3. **Idempotent.** Processing a node htmx already processed is a no-op
    (htmx 2's `initHash` check, line 3041). A node moved by remove-and-append
    keeps its state: it is not re-initialised unless its attributes changed.
-4. **htmx's own swaps are processed again.** htmx processes what it swaps
-   itself, so the observer's second pass is a no-op by step 3; it costs one
-   traversal of the swapped content. htmz doesn't flush the observer's
-   queue after a swap (`takeRecords()` would also drop nodes that other
-   scripts, or custom elements' `connectedCallback`, inserted during the
-   swap). If the traversal ever shows in a profile, htmz may skip exactly
-   the nodes its swap inserted, tracked by identity (H9).
+4. **htmx's own swaps are left to htmx** *(amendment A1)*. htmx processes
+   what it swaps at settle. Until then the swapped nodes carry the
+   `htmx-added` class and, for settle-time attribute swaps, their old
+   attributes; processing them earlier would hash those, and settle would
+   initialise them a second time (a `load` trigger firing twice). So the
+   observer skips the nodes an htmx swap inserted, tracked by identity,
+   while they haven't settled, and processes everything else in the same
+   added subtree. htmz doesn't flush the observer's queue after a swap
+   (`takeRecords()` would also drop nodes that other scripts, or custom
+   elements' `connectedCallback`, inserted during the swap).
 5. **Disabled nodes.** `hx-disable` keeps its meaning: `process` honours
    it.
 6. **Removals.** A node another script removes is not cleaned up. htmx 2
@@ -221,7 +224,10 @@ attributes.
   listed name to its value at save time, or `null` when the attribute was
   absent (H18).
 - A cache hit applies them during its swap, before `htmx:afterSwap`, as
-  for a response (step 3), and so also before `htmx:historyRestore`. It
+  for a response (step 3). History swaps run at once (`swapDelay: 0`), so
+  that is also before `htmx:historyRestore`, except under view transitions
+  (`globalViewTransitions`), which defer the swap past
+  `htmx:historyRestore` for the content too, as in htmx 2. It
   sets or removes each name as in step 2.
 - Stored values are filtered again when they are applied: only names in
   the current `boostDocumentAttributes`, after the same checks as steps 4
@@ -323,8 +329,8 @@ app adds or overrides keys with its own meta after it.
    the earlier meta's list (H24).
 2. **A meta that isn't valid JSON** is skipped. htmx 2's `parseJSON` logs
    it through `htmx.logger`, and the other metas still apply. A meta whose
-   JSON isn't an object (`[1,2]`, `true`, `null`) is skipped and logged
-   too; htmx 2 would merge an array's indexes into the config.
+   JSON isn't an object (`[1,2]`, `true`) is skipped and logged too, and
+   one that is `null` is skipped; htmx 2 would merge an array's indexes into the config.
 3. **Where.** Anywhere in the document, as htmx 2's `querySelector` finds
    the first anywhere. In practice `<head>`.
 4. **When.** Once, at start-up, as today. A meta added later, or one in a
@@ -388,7 +394,7 @@ default. The **Locked** column says which side each took; the text of
 | H6 | Does `preventDefault()` on `htmx:abort` stop the clearing? | no, as it doesn't stop the XHR abort today | yes, for both the timer and (newly) the XHR | default |
 | H7 | Does an abort stop polling (`every`) and `load delay:`? | no: only `delay:` and `throttle:` on event triggers | yes, all of the element's timers | default |
 | H8 | Is `observe` the name? | `observe` | `processInsertedNodes`, `autoProcess` | default |
-| H9 | Are nodes htmx's own swap inserted skipped by the observer? | no: processed again, a no-op that costs a traversal | yes, the swap's own nodes tracked by identity (never by flushing the queue) | default |
+| H9 | Are nodes htmx's own swap inserted skipped by the observer? | no: processed again, a no-op that costs a traversal | yes, the swap's own nodes tracked by identity (never by flushing the queue) | default, then **alternative** by amendment A1 (§9) |
 | H10 | Does `observe` clean up nodes other scripts remove? | no, as htmx 2 | yes, after a microtask if the node isn't connected again | default |
 | H11 | Does `observe` watch attribute changes (`hx-*` added to an existing element)? | no | yes, `attributes` with an `hx-`/`data-hx-` filter, re-processing the element | default |
 | H12 | What does `observe` process? | nodes inside `document.body` (observed from `document.documentElement`) | also `<head>`, or open shadow roots too | default |
@@ -413,8 +419,17 @@ The names were questions too, and keep their defaults: `hx-expect`,
 
 ## 9. Amendments
 
-None yet. Each amendment is listed here with its date and the status entry
-that records it.
+Each amendment is listed here with its date and the status entry that
+records it.
+
+- **A1** (2026-11-28, a clarification made by Claude under ownership.md, so
+  epistemer can overturn it). §3 step 4: the observer leaves nodes htmx's
+  own swap inserted to htmx until they settle. H9's default ("processed
+  again, a no-op") rested on step 3's idempotence, which doesn't hold
+  before settle: the default settle delay of 20 ms made a swapped
+  `hx-trigger="load"` fire twice. The skip H9's alternative described
+  keeps step 3's promise. Found by Claude checking Z2 before the release (not in review 0002), covered by tests on the
+  observe page.
 
 **neozp D9** (2026-11-28, binding every package: a GET never changes
 state). Nothing here conflicts. htmz issues no request on its own: `observe`
