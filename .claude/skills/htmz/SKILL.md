@@ -11,6 +11,8 @@ additions of the locked contract, `Version = "2.0.11+htmz.0.1.0"`,
 docs/interface.md is the full contract (locked by epistemer on
 2026-11-28), docs/brief.md says why the fork exists.
 
+Release tags this skill is written for: `embed/v0.1.0`.
+
 ## The model
 
 - htmz **is htmx 2**: the global is `htmx`, the attributes `hx-*`, the
