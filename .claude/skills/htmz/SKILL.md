@@ -143,5 +143,5 @@ This file lives in htmz's repository at `.claude/skills/htmz/SKILL.md`
 (https://github.com/epistemer/htmz), with an identical copy for agy at
 `.agents/skills/htmz/SKILL.md`. When the public API changes, update this file
 in the same pull request, bump the "Written for" line, and copy it over the
-`.agents` copy; CI fails when the copies differ. Apps such as zaynpay vendor
+`.agents` copy; CI fails when the copies differ. Apps vendor
 it with neozp's `tools/skills/sync`.
