@@ -3,6 +3,20 @@
 Newest entry first. Each working session adds one: what landed, decisions
 taken for epistemer, what's next, and what's waiting on epistemer.
 
+## 2026-12-16: project skills for Claude and Gemini (docs and CI only)
+
+- **Asked by you:** "Add skills to the repos" (2026-12-16): the neozp skills
+  lived only in `~/.claude/skills` on one computer, so cloud sessions and agy
+  never loaded them.
+- **Landed:** `.claude/skills/htmz/SKILL.md` (written for `embed/v0.1.0`,
+  still current), plus neozp's design rules (`.claude/skills/neozp/`,
+  vendored from epistemer/neozp); identical copies in `.agents/skills/` for
+  agy; `AGENTS.md` with a Skills section, which `CLAUDE.md` and
+  `GEMINI.md` import; a `skills` job in `htmz.yml` running neozp's
+  `tools/agents/check`. No upstream file changed.
+- **Next:** update the skill in the same pull request as any change to the
+  contract.
+
 ## 2026-11-28 — Z2: the additions, and `embed/v0.1.0`
 
 PR #2 builds §2–§6 of the locked contract, each in a `// htmz:` hunk:
