@@ -109,8 +109,8 @@ whole list).
 ## Working in the repository
 
 - **Edit only marked hunks.** Change `src/htmx.js` in small hunks marked
-  `// htmz:`, and no other upstream file by hand (the build's
-  `src/htmx.esm.d.ts` copy below is the one exception): not package.json, scripts/,
+  `// htmz:`, and no other upstream file by hand (the build's output,
+  `dist/` and the `src/htmx.esm.d.ts` copy below, are the exceptions): not package.json, scripts/,
   www/, ci.yml, web-test-runner.config.mjs, and none of upstream's tests.
 - **Where tests go:**
   - `test/core/htmz/`, which upstream's runner picks up;

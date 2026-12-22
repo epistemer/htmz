@@ -16,7 +16,8 @@ package `htmz`).
   design is epistemer's, and the lock of interface.md.
 - **The additive rule** (brief §3): htmx 2's attributes, config keys,
   events and API keep their meaning. Edit `src/htmx.js` in small hunks
-  marked `// htmz:`, and nothing else of upstream's: not `package.json`,
+  marked `// htmz:`, and change nothing else of upstream's by hand (the
+  build's output below is the exception): not `package.json`,
   `scripts/`, `README.md`, `www/`, `web-test-runner.config.mjs` or
   `.github/workflows/ci.yml`. htmz's own files are `docs/`, `embed/`,
   `test/core/htmz/`, `test/htmz/`, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.claude/`,
@@ -29,8 +30,9 @@ package `htmz`).
   `dist/htmx.min.js` into `embed/` and update `Integrity` (the Go test
   prints the hash it expects). Also copy the generated
   `dist/htmx.esm.d.ts` over `src/htmx.esm.d.ts`: upstream keeps that copy
-  in step with the source, and it is the one other upstream file htmz's
-  build changes, never by hand.
+  in step with the source. That copy and the rebuilt `dist/` files are the
+  only other upstream files htmz changes, and only by building, never by
+  hand.
 - Never tag the root: upstream owns the `v*` tags. Releases are
   `embed/vX.Y.Z`.
 - Merge upstream 2.x release tags as brief §4 says: the `upstream` remote
