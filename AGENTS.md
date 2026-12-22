@@ -27,7 +27,10 @@ package `htmz`).
 - Build with `npm ci && npm run dist`; test with `npm test` (lint, types,
   mocha in headless Chromium). After a change to `src/htmx.js`, copy
   `dist/htmx.min.js` into `embed/` and update `Integrity` (the Go test
-  prints the hash it expects).
+  prints the hash it expects). Also copy the generated
+  `dist/htmx.esm.d.ts` over `src/htmx.esm.d.ts`: upstream keeps that copy
+  in step with the source, and it is the one other upstream file htmz's
+  build changes, never by hand.
 - Never tag the root: upstream owns the `v*` tags. Releases are
   `embed/vX.Y.Z`.
 - Merge upstream 2.x release tags as brief §4 says: the `upstream` remote
@@ -40,7 +43,7 @@ package `htmz`).
 ## Skills
 
 - This package's skill is `htmz` and neozp's design rules are the `neozp` skill: `.claude/skills/<name>/SKILL.md` for Claude Code, with identical copies at `.agents/skills/<name>/SKILL.md` for Gemini and agy. Read both before you write or review code here.
-- Update this package's skill in the same pull request as any exported API change, in both copies, and add each new release tag to its line "Release tags this skill is written for:". CI fails otherwise (neozp's `tools/agents/check`); run `tools/agents/check -release <tag>` from a neozp checkout before pushing a tag.
+- Update this package's skill in the same pull request as any exported API change, in both copies, and add each new release tag to its line "Release tags this skill is written for:". CI fails otherwise (neozp's `tools/agents/check`); before pushing a tag, run `<neozp checkout>/tools/agents/check -release <tag> .` from this repository.
 - `.claude/skills/neozp/`, `.agents/skills/neozp/` and `.agents/rules/neozp.md` are vendored from epistemer/neozp with its `tools/skills/sync`: change them there.
 
 @.agents/rules/neozp.md

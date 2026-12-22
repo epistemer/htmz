@@ -11,8 +11,9 @@ taken for epistemer, what's next, and what's waiting on epistemer.
 - **Landed:** `.claude/skills/htmz/SKILL.md` (written for `embed/v0.1.0`,
   still current), plus neozp's design rules (`.claude/skills/neozp/`,
   vendored from epistemer/neozp); identical copies in `.agents/skills/` for
-  agy; `GEMINI.md`; a Skills section in `CLAUDE.md`; a `skills` job in
-  `htmz.yml` that fails when the copies differ. No upstream file changed.
+  agy; `AGENTS.md` with a Skills section, which `CLAUDE.md` and
+  `GEMINI.md` import; a `skills` job in `htmz.yml` running neozp's
+  `tools/agents/check`. No upstream file changed.
 - **Next:** update the skill in the same pull request as any change to the
   contract.
 

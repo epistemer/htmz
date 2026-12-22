@@ -21,8 +21,8 @@ Release tags this skill is written for: `embed/v0.1.0`.
   that isn't below.
 - **The additive rule.** With `observe` and `boostDocumentAttributes` at
   their defaults and no `hx-expect`, a page behaves as on htmx 2, except for
-  two fixes: an abort also cancels a pending delay, and every config meta is
-  read.
+  two fixes: an abort also cancels a pending `delay:` or `throttle:`, and
+  every config meta is read.
 - Tell htmz from htmx with `typeof htmx.htmz === "string"`.
 
 ## Serving it from Go
@@ -88,8 +88,9 @@ http.Handle("/assets/htmz/", http.StripPrefix("/assets/htmz/", http.FileServerFS
     stop polling);
   - `htmx:unexpectedResponse` (and `htmx:unexpected-response`) fires on
     the requesting element, an error event whose detail is the response
-    info plus `expect`;
-  - `detail.failed` is true, there and in `htmx:afterRequest`.
+    info plus `expect` and `error`;
+  - the request then completes as a failed one: `detail.failed` is true and
+    `detail.successful` false in `htmx:afterOnLoad` and `htmx:afterRequest`.
 - **An error status that swaps** (ui's 422) is checked too. On no match,
   `htmx:responseError` fires after `htmx:unexpectedResponse`.
 - **Not inherited:** put it on the element that makes the request. A blank
@@ -108,7 +109,8 @@ whole list).
 ## Working in the repository
 
 - **Edit only marked hunks.** Change `src/htmx.js` in small hunks marked
-  `// htmz:`, and no other upstream file: not package.json, scripts/,
+  `// htmz:`, and no other upstream file by hand (the build's
+  `src/htmx.esm.d.ts` copy below is the one exception): not package.json, scripts/,
   www/, ci.yml, web-test-runner.config.mjs, and none of upstream's tests.
 - **Where tests go:**
   - `test/core/htmz/`, which upstream's runner picks up;
@@ -117,14 +119,18 @@ whole list).
     test/htmz/web-test-runner.config.mjs --browsers chromium --playwright`.
 - **After a change:**
   1. Run `npm run dist`.
-  2. `cp dist/htmx.min.js embed/` and `cp dist/htmx.esm.d.ts src/`.
-  3. Update `Integrity` (and the example's output) with `openssl dgst
-     -sha384 -binary dist/htmx.min.js | openssl base64 -A`.
+  2. `cp dist/htmx.min.js embed/` and `cp dist/htmx.esm.d.ts src/` (the
+     generated types, kept in step with the source).
+  3. Update `Integrity` (and the example's output) to
+     `printf 'sha384-%s\n' "$(openssl dgst -sha384 -binary dist/htmx.min.js | openssl base64 -A)"`;
+     `HTMZ_REQUIRE_DIST=1 go test ./...` in `embed/` prints the one it expects.
   4. Run `npm test`, and `HTMZ_REQUIRE_DIST=1 go test ./...` in `embed/`.
 - **Commit the rebuilt `dist/htmx.min.js.gz`.** CI compares it
   decompressed, because its bytes differ between gzip builds.
 - **A release** bumps `htmx.htmz` and `Version` together; the Go test checks
-  that they agree. Tag `embed/vX.Y.Z`.
+  that they agree. Add `embed/vX.Y.Z` to the line "Release tags this skill is
+  written for:" and run `<neozp checkout>/tools/agents/check -release
+  embed/vX.Y.Z .`, then tag `embed/vX.Y.Z`.
 - **Upstream merges** (brief §4): fetch `upstream`
   (bigskysoftware/htmx) tags, merge `v2.0.N` on a branch (never rebase),
   rebuild `dist/`, both suites green, release.
@@ -143,7 +149,10 @@ brief.
 
 This file lives in htmz's repository at `.claude/skills/htmz/SKILL.md`
 (https://github.com/epistemer/htmz), with an identical copy for agy at
-`.agents/skills/htmz/SKILL.md`. When the public API changes, update this file
-in the same pull request, bump the "Written for" line, and copy it over the
-`.agents` copy; CI fails when the copies differ. Apps vendor
+`.agents/skills/htmz/SKILL.md`. When the exported API changes, update this file
+in the same pull request and copy it over the `.agents` copy. When you
+prepare a release, bump the "Written for" line and add the new tag to the
+line "Release tags this skill is written for:". CI (neozp's
+`tools/agents/check`) fails when the copies differ, when the API changed but
+this file didn't, and when a release or a pushed tag isn't on that line. Apps vendor
 it with neozp's `tools/skills/sync`.
