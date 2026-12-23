@@ -1,0 +1,3 @@
+# Files as htmx wrote them. The check for letters outside ASCII leaves them alone.
+www/** linguist-vendored
+test/core/internals.js linguist-vendored

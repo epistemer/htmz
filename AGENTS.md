@@ -20,7 +20,7 @@ package `htmz`).
   build's output below is the exception): not `package.json`,
   `scripts/`, `README.md`, `www/`, `web-test-runner.config.mjs` or
   `.github/workflows/ci.yml`. htmz's own files are `docs/`, `embed/`,
-  `test/core/htmz/`, `test/htmz/`, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.claude/`,
+  `test/core/htmz/`, `test/htmz/`, `.gitattributes`, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.claude/`,
   `.agents/` and `.github/workflows/htmz.yml`. Upstream's tests stay unchanged.
 - The default branch is `master`, as upstream's. The repository is a GitHub
   fork, so always pass `-R epistemer/htmz` to `gh` (`pr create` would
