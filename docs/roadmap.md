@@ -18,7 +18,7 @@ ui's `theme` requires.
 - **Versions.** The only tags are `embed/vX.Y.Z` (upstream owns the root
   `v*` tags). The first release is `embed/v0.1.0`. v1.0.0 is epistemer's
   call; it is gated on neozp alone (ui running on htmz with no workaround
-  of brief §1 left and no breaking amendment), never on moving zp.
+  of brief §1 left and no breaking amendment).
 - **Agents.** Claude owns the patches to `src/htmx.js`. Gemini, through agy,
   may take test tables and the embed module's chores. Each delegated item
   runs in its own git worktree outside the repository.
