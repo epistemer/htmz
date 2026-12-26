@@ -84,8 +84,8 @@ up where the last one stopped.
   config key or event means (the additive rule, brief §3). A change that
   would needs your decision first, and then it is no longer a merge-friendly
   fork.
-- **zp stays out.** This repository is public: nothing of zp's names, paths
-  or code enters it. Examples use a toy shop, as ui's do.
+- **This repository is public.** Examples and tests use a toy shop, as ui's
+  do, never a private app's names or details.
 - **Quotas.** agy uses your Gemini quota, and Claude's sessions have context
   limits. Batches of delegations check `agy_status` first.
 - **Safety checks still apply.** Claude leaves blocked git operations to you

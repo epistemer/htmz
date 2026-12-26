@@ -38,7 +38,8 @@ package `htmz`).
 - Merge upstream 2.x release tags as brief §4 says: the `upstream` remote
   is `https://github.com/bigskysoftware/htmx.git`, and you merge on a
   branch, never rebasing, and rebuild `dist/`.
-- The repository is public. Keep zp's names out; examples use a toy shop.
+- This repository is public: examples and tests use a toy shop, never a
+  private app's names or details.
   Upstream issues and PRs speak for epistemer and come back to them.
 - Every working session adds an entry to docs/status.md.
 
